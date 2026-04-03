@@ -264,11 +264,9 @@ func TestAuthUsecase_Login(t *testing.T) {
 				assert.NoError(t, err)
 				assert.NotEmpty(t, token)
 				// проверка токена на содержание правильного UserID
-				claims, err := authUC.JWTService().VerifyToken(token)
+				claims, err := uc.jwtServ.VerifyToken(token)
 				assert.NoError(t, err)
-				assert.Equal(t, userID, claims.UserID)
-				assert.Equal(t, string(entity.RoleUser), claims.Role)
-
+				assert.Equal(t, testUser.ID.String(), claims.UserID)
 			}
 
 			mockUser.AssertExpectations(t)

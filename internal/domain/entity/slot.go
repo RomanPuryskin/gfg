@@ -11,5 +11,4 @@ type Slot struct {
 	RoomID uuid.UUID `json:"room_id"`
 	Start  time.Time `json:"start"`
 	End    time.Time `json:"end"`
-	// добавить поле isActive?
 }
