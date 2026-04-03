@@ -1,0 +1,41 @@
+volumes:
+  db_data:
+
+services:
+  booking:
+    container_name: booking_service
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:-8080}:8080"  
+    environment:
+      DB_HOST: "${DB_HOST:-db}"          
+      DB_PORT: "${DB_PORT:-5432}"
+      DB_USER: "${DB_USER:-postgres}"
+      DB_PASSWORD: "${DB_PASSWORD:-postgres}"
+      DB_NAME: "${DB_NAME:-booking_service}"
+      DB_SSLMODE: "${DB_SSLMODE:-disable}"
+      SERVER_PORT: "8080"             
+      LOGGER_LEVEL: "${LOGGER_LEVEL:-info}"
+      JWT_SECRET: "${JWT_SECRET:-your-JWT-secret}"
+      JWT_ACCESS_DURATION: "${JWT_ACCESS_DURATION:-15m}"
+    depends_on:
+      db:
+        condition: service_healthy
+        
+  db:
+    container_name: postgres_for_avito
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${DB_USER:-postgres}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:-postgres}"
+      POSTGRES_DB: "${DB_NAME:-booking_service}"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-booking_service}"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 60s

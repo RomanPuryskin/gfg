@@ -45,7 +45,7 @@ func MustLoad() (*Config, error) {
 			User:     getEnv("DB_USER", "postgres"),
 			Password: getEnv("DB_PASSWORD", "postgres"),
 			Name:     getEnv("DB_NAME", "booking_service"),
-			SSLMode:  getEnv("DB_SSLMOD", "disable"),
+			SSLMode:  getEnv("DB_SSLMODE", "disable"),
 		},
 		Server: Server{
 			Port: getEnvInt("SERVER_PORT", 8080),

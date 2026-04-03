@@ -282,3 +282,68 @@ func TestBookingUseCase_GetAllBookings(t *testing.T) {
 		})
 	}
 }
+
+func TestBookingUsease_CreateBookingSuccess(t *testing.T) {
+	userID := uuid.New()
+	slotID := uuid.New()
+	roomID := uuid.New()
+
+	mockBookings := new(mocks.MockBookingRepository)
+	mockSlot := new(mocks.MockSlotRepository)
+
+	mockTx := &mocks.MockTxRepo{
+		MockBookingRepo: mockBookings,
+		MockSlotRepo:    mockSlot,
+	}
+
+	mockTxManager := &mocks.MockTxManager{TxRepo: mockTx}
+
+	// мокаем внешний сервис конференции
+	mockConfServ := new(mocks.MockConferenceService)
+
+	uc := NewBookingUseCase(mockTxManager, mockConfServ)
+
+	// мокаем вызовы внутри транзакции
+	slot := &entity.Slot{
+		ID:     slotID,
+		RoomID: roomID,
+		Start:  time.Now().Add(1 * time.Hour).UTC(),
+		End:    time.Now().Add(2 * time.Hour).UTC(),
+	}
+
+	mockSlot.
+		On("GetSlotByID", mock.Anything, slotID).
+		Return(slot, nil)
+
+	mockBookings.
+		On("IsSLotBooked", mock.Anything, slotID).
+		Return(false, nil)
+
+	mockBookings.
+		On("CreateBooking", mock.Anything, mock.AnythingOfType("*entity.Booking")).
+		Return(nil)
+
+	mockConfServ.
+		On("CreateLink", mock.Anything, mock.AnythingOfType("string")).
+		Return("https://example.com/meet", nil)
+
+	mockBookings.
+		On("SaveLinkToBooking", mock.Anything, mock.Anything, mock.AnythingOfType("string")).
+		Return(nil)
+
+	// вызываем usecase
+	booking, err := uc.CreateBooking(context.Background(), userID.String(), slotID.String(), true)
+	// подождем немного, чтобы горутина успела вызвать SaveLinkToBooking
+	time.Sleep(300 * time.Millisecond)
+
+	assert.Nil(t, err)
+	assert.NotNil(t, booking)
+	assert.Equal(t, userID, booking.UserID)
+	assert.Equal(t, slotID, booking.SlotID)
+	assert.Equal(t, entity.BookingStatusActive, booking.Status)
+
+	// проверяем, что все ожидаемые вызовы репозиториев и сервиса были сделаны
+	mockSlot.AssertExpectations(t)
+	mockBookings.AssertExpectations(t)
+	mockConfServ.AssertExpectations(t)
+}
